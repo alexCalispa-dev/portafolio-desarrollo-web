@@ -1,0 +1,32 @@
+{
+  "name": "crud-clientes-backend",
+  "version": "1.0.0",
+  "description": "API REST (Node.js + Express) con login por cookie de sesión, CSRF y CRUD de clientes",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test",
+    "migrate": "node src/db/cli.js up",
+    "migrate:status": "node src/db/cli.js status",
+    "migrate:down": "node src/db/cli.js down"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-mysql-session": "^3.0.3",
+    "express-session": "^1.19.0",
+    "helmet": "^8.3.0",
+    "mysql2": "^3.24.6"
+  },
+  "devDependencies": {
+    "supertest": "^7.3.2"
+  }
+}

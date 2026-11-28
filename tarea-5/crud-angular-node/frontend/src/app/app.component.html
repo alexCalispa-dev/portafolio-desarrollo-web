@@ -1,0 +1,32 @@
+<a class="visually-hidden-focusable position-absolute p-2 bg-white" href="#contenido">Saltar al contenido</a>
+
+<nav class="navbar navbar-expand navbar-dark bg-primary mb-4" aria-label="Navegación principal">
+  <div class="container">
+    <a class="navbar-brand fw-bold" routerLink="/clientes">Gestión de clientes</a>
+
+    @if (auth.user(); as user) {
+      <div class="d-flex align-items-center gap-3 text-white">
+        <ul class="navbar-nav">
+          <li class="nav-item">
+            <a class="nav-link" routerLink="/clientes" routerLinkActive="active">Clientes</a>
+          </li>
+        </ul>
+        <span class="small" aria-live="polite">
+          {{ user.nombre }} <span class="badge text-bg-light">{{ user.rol }}</span>
+        </span>
+        <button type="button" class="btn btn-outline-light btn-sm" (click)="logout()">Cerrar sesión</button>
+      </div>
+    }
+  </div>
+</nav>
+
+<main id="contenido" class="container pb-5">
+  @if (notifications.current(); as note) {
+    <div class="alert alert-{{ note.type }} alert-dismissible" role="status">
+      {{ note.text }}
+      <button type="button" class="btn-close" aria-label="Cerrar mensaje" (click)="notifications.clear()"></button>
+    </div>
+  }
+
+  <router-outlet />
+</main>

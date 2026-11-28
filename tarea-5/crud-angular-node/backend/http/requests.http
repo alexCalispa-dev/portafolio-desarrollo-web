@@ -1,0 +1,99 @@
+### Peticiones de prueba para la extensión "REST Client" de VS Code
+### (en JetBrains cambie {{csrf.response.body.$.csrfToken}} por {{csrf.response.body.csrfToken}}).
+### Ejecute cada bloque con "Send Request", en orden. Las cookies se guardan solas.
+
+@baseUrl = http://localhost:3000
+@email = admin@demo.com
+@password = Admin123!
+
+
+### 1. Abre la sesión y entrega el token CSRF (cookies app_session y XSRF-TOKEN)
+# @name csrf
+GET {{baseUrl}}/api/auth/csrf
+
+
+### 2. Login con credenciales incorrectas -> 401
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+X-XSRF-TOKEN: {{csrf.response.body.$.csrfToken}}
+
+{ "email": "{{email}}", "password": "incorrecta" }
+
+
+### 3. Login sin token CSRF -> 403
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "{{email}}", "password": "{{password}}" }
+
+
+### 4. Login correcto -> 200 (renueva el ID de sesión y el token CSRF)
+# @name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+X-XSRF-TOKEN: {{csrf.response.body.$.csrfToken}}
+
+{ "email": "{{email}}", "password": "{{password}}" }
+
+
+### 5. Usuario con sesión -> 200
+GET {{baseUrl}}/api/auth/me
+
+
+### 6. Llenar la tabla: listar clientes -> 200
+GET {{baseUrl}}/api/clientes
+
+
+### 7. Insertar un cliente -> 201  (cambie la cédula si ya existe: 409)
+# @name crear
+POST {{baseUrl}}/api/clientes
+Content-Type: application/json
+X-XSRF-TOKEN: {{login.response.body.$.csrfToken}}
+
+{
+  "nombres": "María",
+  "apellidos": "Lopez",
+  "cedula": "1717171717",
+  "email": "maria.lopez@mail.com",
+  "telefono": "0991112233",
+  "ciudad": "Ambato"
+}
+
+
+### 8. Insertar con datos inválidos -> 400 (detalle por campo)
+POST {{baseUrl}}/api/clientes
+Content-Type: application/json
+X-XSRF-TOKEN: {{login.response.body.$.csrfToken}}
+
+{ "nombres": "", "apellidos": "", "cedula": "12", "email": "mal" }
+
+
+### 9. Obtener un cliente
+GET {{baseUrl}}/api/clientes/{{crear.response.body.$.data.id}}
+
+
+### 10. Actualizar un cliente -> 200
+PUT {{baseUrl}}/api/clientes/{{crear.response.body.$.data.id}}
+Content-Type: application/json
+X-XSRF-TOKEN: {{login.response.body.$.csrfToken}}
+
+{
+  "nombres": "María José",
+  "apellidos": "Lopez",
+  "cedula": "1717171717",
+  "email": "maria.lopez@mail.com"
+}
+
+
+### 11. Eliminar (solo administradores; un usuario normal recibe 403) -> 204
+DELETE {{baseUrl}}/api/clientes/{{crear.response.body.$.data.id}}
+X-XSRF-TOKEN: {{login.response.body.$.csrfToken}}
+
+
+### 12. Cerrar sesión -> 200 (borra las cookies)
+POST {{baseUrl}}/api/auth/logout
+X-XSRF-TOKEN: {{login.response.body.$.csrfToken}}
+
+
+### 13. Después del logout -> 401
+GET {{baseUrl}}/api/clientes
