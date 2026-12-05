@@ -1,0 +1,66 @@
+<div class="row justify-content-center">
+  <div class="col-md-6 col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <h1 class="h3 mb-1">Iniciar sesión</h1>
+        <p class="text-muted">Ingrese con su correo y contraseña.</p>
+
+        @if (sessionNotice(); as notice) {
+          <div class="alert alert-warning" role="alert">{{ notice }}</div>
+        }
+        @if (serverError(); as msg) {
+          <div class="alert alert-danger" role="alert">{{ msg }}</div>
+        }
+        @if (locked) {
+          <div class="alert alert-danger" role="alert">
+            Demasiados intentos fallidos. Podrá intentar de nuevo en <strong>{{ lockText }}</strong>.
+          </div>
+        }
+
+        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          <div class="mb-3">
+            <label for="email" class="form-label">Correo electrónico</label>
+            <input
+              id="email"
+              type="email"
+              class="form-control"
+              formControlName="email"
+              autocomplete="username"
+              [class.is-invalid]="emailError()"
+              [attr.aria-invalid]="!!emailError()"
+              aria-describedby="email-error"
+            />
+            @if (emailError(); as msg) {
+              <div id="email-error" class="invalid-feedback" role="alert">{{ msg }}</div>
+            }
+          </div>
+
+          <div class="mb-3">
+            <label for="password" class="form-label">Contraseña</label>
+            <input
+              id="password"
+              type="password"
+              class="form-control"
+              formControlName="password"
+              autocomplete="current-password"
+              [class.is-invalid]="passwordError()"
+              [attr.aria-invalid]="!!passwordError()"
+              aria-describedby="password-error"
+            />
+            @if (passwordError(); as msg) {
+              <div id="password-error" class="invalid-feedback" role="alert">{{ msg }}</div>
+            }
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100" [disabled]="form.invalid || submitting() || locked">
+            @if (submitting()) {
+              <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Ingresando...
+            } @else {
+              Ingresar
+            }
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

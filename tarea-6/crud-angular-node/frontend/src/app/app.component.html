@@ -1,0 +1,18 @@
+<div class="app-layout">
+  <a class="visually-hidden-focusable position-absolute p-2 bg-white" href="#contenido">Saltar al contenido</a>
+
+  @if (auth.user()) {
+    <app-sidebar (logoutRequested)="logout()" />
+  }
+
+  <main id="contenido" class="app-content">
+    @if (notifications.current(); as note) {
+      <div class="alert alert-{{ note.type }} alert-dismissible" role="status">
+        {{ note.text }}
+        <button type="button" class="btn-close" aria-label="Cerrar mensaje" (click)="notifications.clear()"></button>
+      </div>
+    }
+
+    <router-outlet />
+  </main>
+</div>
