@@ -1,0 +1,61 @@
+/* Estilos globales: el diseño lo aporta Bootstrap (cargado en index.html) */
+:focus-visible {
+  outline: 3px solid #0d6efd;
+  outline-offset: 2px;
+}
+
+body.invoice-view-mode > app-root * {
+  visibility: hidden !important;
+}
+
+body.invoice-view-mode > app-root .invoice-view-only,
+body.invoice-view-mode > app-root .invoice-view-only * {
+  visibility: visible !important;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    width: 100%;
+    height: 100%;
+    margin: 0 !important;
+    overflow: hidden !important;
+    background: #fff !important;
+  }
+
+  body > app-root {
+    position: fixed !important;
+    inset: 0 !important;
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    overflow: hidden !important;
+  }
+
+  body > app-root * {
+    visibility: hidden !important;
+  }
+
+  body > app-root .invoice-sheet,
+  body > app-root .invoice-sheet * {
+    visibility: visible !important;
+  }
+
+  body > app-root .invoice-sheet {
+    position: fixed !important;
+    inset: 0 !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: #fff !important;
+  }
+}

@@ -1,0 +1,419 @@
+<section class="billing-page">
+  @if (vistaSoloFactura) {
+    <section class="invoice-view-only" aria-label="Factura guardada">
+      <div class="invoice-view-toolbar">
+        <button type="button" class="btn btn-outline-secondary" (click)="volverAlHistorial()">
+          Volver al historial
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          [disabled]="!puedeImprimir"
+          (click)="imprimir()"
+        >
+          Imprimir / Guardar PDF
+        </button>
+      </div>
+      <div class="invoice-view-preview">
+        <ng-container [ngTemplateOutlet]="invoiceDocument"></ng-container>
+      </div>
+    </section>
+  } @else {
+    <header class="billing-heading">
+      <h1 class="h3 mb-1">Facturación</h1>
+      <p class="text-muted mb-0">Crea facturas o consulta las que ya guardaste.</p>
+    </header>
+
+    <nav class="nav nav-tabs mb-4" role="tablist" aria-label="Secciones de facturación">
+      <button
+        type="button"
+        class="nav-link"
+        [class.active]="pestana === 'nueva'"
+        [attr.aria-selected]="pestana === 'nueva'"
+        role="tab"
+        aria-controls="nueva-factura"
+        (click)="pestana = 'nueva'"
+      >
+        Nueva factura
+      </button>
+      <button
+        type="button"
+        class="nav-link"
+        [class.active]="pestana === 'historial'"
+        [attr.aria-selected]="pestana === 'historial'"
+        role="tab"
+        aria-controls="historial-facturas"
+        (click)="pestana = 'historial'"
+      >
+        Historial
+      </button>
+    </nav>
+
+    @if (pestana === 'nueva') {
+      <section id="nueva-factura" role="tabpanel" aria-label="Crear factura">
+        <div class="row g-4 align-items-start">
+          <div class="col-12 col-xl-5">
+            <section
+              class="card shadow-sm mb-4 patient-search-card"
+              aria-labelledby="buscar-heading"
+            >
+              <div class="card-header bg-white">
+                <h2 id="buscar-heading" class="h5 mb-0">Selecciona un paciente</h2>
+              </div>
+              <div class="card-body">
+                <label for="buscar-paciente" class="form-label">Buscar por nombre o cédula</label>
+                <input
+                  id="buscar-paciente"
+                  class="form-control"
+                  type="search"
+                  name="busqueda"
+                  autocomplete="off"
+                  [(ngModel)]="busqueda"
+                  placeholder="Escribe al menos 2 caracteres"
+                  [attr.aria-expanded]="busqueda.trim().length >= 2 && !clienteSeleccionado"
+                  aria-controls="resultados-pacientes"
+                />
+
+                @if (clientesStore.loading()) {
+                  <p class="text-muted mt-3 mb-0" role="status">Cargando pacientes...</p>
+                } @else if (clientesStore.error(); as mensaje) {
+                  <div class="alert alert-danger mt-3 mb-0" role="alert">
+                    {{ mensaje }}
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-danger ms-2"
+                      (click)="clientesStore.load()"
+                    >
+                      Reintentar
+                    </button>
+                  </div>
+                } @else if (busqueda.trim().length >= 2 && !clienteSeleccionado) {
+                  <div id="resultados-pacientes" class="patient-search-results mt-2" role="listbox">
+                    @for (cliente of clientesFiltrados; track cliente.id) {
+                      <button
+                        type="button"
+                        class="patient-search-result"
+                        role="option"
+                        (click)="seleccionarCliente(cliente)"
+                      >
+                        <strong>{{ cliente.nombres }} {{ cliente.apellidos }}</strong>
+                        <span>Cédula: {{ cliente.cedula }}</span>
+                      </button>
+                    } @empty {
+                      <p class="text-muted p-2 mb-0">No hay pacientes activos que coincidan.</p>
+                    }
+                  </div>
+                } @else if (!clienteSeleccionado) {
+                  <p class="small text-muted mt-2 mb-0">
+                    Los resultados aparecerán aquí al escribir.
+                  </p>
+                }
+              </div>
+            </section>
+
+            <section class="card shadow-sm mb-4" aria-labelledby="datos-paciente-heading">
+              <div class="card-header bg-white">
+                <h2 id="datos-paciente-heading" class="h5 mb-0">Datos del paciente</h2>
+              </div>
+              <div class="card-body">
+                @if (clienteSeleccionado) {
+                  <p class="mb-2">
+                    <strong
+                      >{{ clienteSeleccionado.nombres }} {{ clienteSeleccionado.apellidos }}</strong
+                    >
+                  </p>
+                  <p class="mb-1">Cédula: {{ clienteSeleccionado.cedula }}</p>
+                  @if (clienteSeleccionado.email) {
+                    <p class="mb-1">Correo: {{ clienteSeleccionado.email }}</p>
+                  }
+                  @if (clienteSeleccionado.telefono) {
+                    <p class="mb-1">Teléfono: {{ clienteSeleccionado.telefono }}</p>
+                  }
+                  @if (clienteSeleccionado.ciudad) {
+                    <p class="mb-0">Ciudad: {{ clienteSeleccionado.ciudad }}</p>
+                  }
+                } @else {
+                  <p class="text-muted mb-0">Selecciona un paciente para cargar sus datos.</p>
+                }
+              </div>
+            </section>
+
+            <section class="card shadow-sm" aria-labelledby="detalle-heading">
+              <div class="card-header bg-white">
+                <h2 id="detalle-heading" class="h5 mb-0">Detalle del servicio</h2>
+              </div>
+              <div class="card-body">
+                @if (!clienteSeleccionado) {
+                  <p class="text-muted mb-0">
+                    Primero selecciona un paciente para completar el detalle de la factura.
+                  </p>
+                } @else {
+                  <div class="row g-3">
+                    <div class="col-12">
+                      <label for="concepto" class="form-label">Concepto o servicio</label>
+                      <input
+                        id="concepto"
+                        class="form-control"
+                        type="text"
+                        name="concepto"
+                        maxlength="120"
+                        [(ngModel)]="concepto"
+                        (ngModelChange)="marcarCambios()"
+                        placeholder="Describe el servicio"
+                      />
+                    </div>
+                    <div class="col-6">
+                      <label for="cantidad" class="form-label">Cantidad</label>
+                      <input
+                        id="cantidad"
+                        class="form-control"
+                        type="number"
+                        name="cantidad"
+                        min="1"
+                        step="1"
+                        [(ngModel)]="cantidad"
+                        (ngModelChange)="marcarCambios()"
+                      />
+                    </div>
+                    <div class="col-6">
+                      <label for="precio" class="form-label">Precio unitario (USD)</label>
+                      <input
+                        id="precio"
+                        class="form-control"
+                        type="number"
+                        name="precio"
+                        min="0"
+                        step="0.01"
+                        [(ngModel)]="precioUnitario"
+                        (ngModelChange)="marcarCambios()"
+                      />
+                    </div>
+                  </div>
+                  @if (errorGuardado) {
+                    <p class="alert alert-danger mt-3 mb-0" role="alert">{{ errorGuardado }}</p>
+                  } @else if (facturaGuardada) {
+                    <p class="alert alert-success mt-3 mb-0" role="status">
+                      Factura guardada. Puedes imprimirla ahora.
+                    </p>
+                  }
+                }
+              </div>
+            </section>
+          </div>
+
+          <div class="col-12 col-xl-7">
+            <section class="card shadow-sm invoice-card" aria-labelledby="preview-heading">
+              <div
+                class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2"
+              >
+                <h2 id="preview-heading" class="h5 mb-0">Vista previa de la factura</h2>
+                <div class="d-flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    class="btn btn-outline-primary"
+                    [disabled]="!puedeGuardar || facturasStore.saving()"
+                    (click)="guardarFactura()"
+                  >
+                    {{ facturasStore.saving() ? 'Guardando...' : 'Guardar factura' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-primary"
+                    [disabled]="!puedeImprimir"
+                    (click)="imprimir()"
+                  >
+                    Imprimir / Guardar PDF
+                  </button>
+                </div>
+              </div>
+              <div class="card-body invoice-preview">
+                <ng-container [ngTemplateOutlet]="invoiceDocument"></ng-container>
+                <p class="small text-muted mt-2 mb-0 print-help">
+                  En la ventana de impresión, desactiva “Encabezados y pies de página” para quitar
+                  la fecha, el título y la dirección del navegador.
+                </p>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+    } @else {
+      <section id="historial-facturas" role="tabpanel" aria-label="Historial de facturas">
+        <section class="card shadow-sm" aria-labelledby="historial-heading">
+          <div
+            class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-3"
+          >
+            <h2 id="historial-heading" class="h5 mb-0">Facturas guardadas</h2>
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-primary"
+              (click)="facturasStore.load()"
+            >
+              Actualizar
+            </button>
+          </div>
+          <div class="card-body border-bottom">
+            <label for="buscar-historial" class="form-label">
+              Buscar por paciente, cédula o referencia
+            </label>
+            <input
+              id="buscar-historial"
+              class="form-control"
+              type="search"
+              name="filtroHistorial"
+              [(ngModel)]="filtroHistorial"
+              placeholder="Filtrar facturas"
+            />
+          </div>
+
+          @if (facturasStore.loading()) {
+            <div class="card-body">
+              <p class="text-muted mb-0" role="status">Cargando facturas...</p>
+            </div>
+          } @else if (facturasStore.error(); as mensaje) {
+            <div class="card-body">
+              <div class="alert alert-danger mb-0" role="alert">
+                {{ mensaje }}
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-danger ms-2"
+                  (click)="facturasStore.load()"
+                >
+                  Reintentar
+                </button>
+              </div>
+            </div>
+          } @else {
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th scope="col">Paciente</th>
+                    <th scope="col">Referencia</th>
+                    <th scope="col">Fecha</th>
+                    <th scope="col">Concepto</th>
+                    <th scope="col" class="text-end">Total</th>
+                    <th scope="col" class="text-end">Acción</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (factura of historialFiltrado; track factura.id) {
+                    <tr>
+                      <td>
+                        {{ factura.cliente_nombres }} {{ factura.cliente_apellidos }}
+                        <span class="d-block small text-muted">{{ factura.cliente_cedula }}</span>
+                      </td>
+                      <td>{{ factura.referencia }}</td>
+                      <td>{{ formatoFecha(factura.creado_en) }}</td>
+                      <td>{{ factura.concepto }}</td>
+                      <td class="text-end">{{ formatoMoneda(factura.subtotal) }}</td>
+                      <td class="text-end">
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-outline-primary text-nowrap"
+                          (click)="verFactura(factura)"
+                        >
+                          Ver / Imprimir
+                        </button>
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="6" class="text-center text-muted py-4">
+                        {{
+                          filtroHistorial
+                            ? 'No hay facturas que coincidan con la búsqueda.'
+                            : 'Todavía no hay facturas guardadas.'
+                        }}
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+      </section>
+    }
+  }
+
+  <ng-template #invoiceDocument>
+    <article class="invoice-sheet" aria-label="Factura interna">
+      <header class="invoice-header">
+        <div>
+          <p class="invoice-kicker">DOCUMENTO INTERNO</p>
+          <h2>Clínica Test</h2>
+          <p class="invoice-disclaimer">No válido como comprobante tributario</p>
+        </div>
+        <div class="invoice-reference">
+          <strong>FACTURA INTERNA</strong>
+          <span>Referencia: {{ referencia }}</span>
+          <span>Fecha: {{ fechaEmision }}</span>
+        </div>
+      </header>
+
+      <section class="invoice-customer" aria-label="Datos del paciente">
+        <h3>Paciente</h3>
+        @if (clienteSeleccionado) {
+          <p>
+            <strong>{{ clienteSeleccionado.nombres }} {{ clienteSeleccionado.apellidos }}</strong>
+          </p>
+          <p>Cédula: {{ clienteSeleccionado.cedula }}</p>
+          @if (clienteSeleccionado.email) {
+            <p>Correo: {{ clienteSeleccionado.email }}</p>
+          }
+          @if (clienteSeleccionado.telefono) {
+            <p>Teléfono: {{ clienteSeleccionado.telefono }}</p>
+          }
+          @if (clienteSeleccionado.ciudad) {
+            <p>Ciudad: {{ clienteSeleccionado.ciudad }}</p>
+          }
+        } @else {
+          <p class="invoice-placeholder">Los datos del paciente aparecerán aquí.</p>
+        }
+      </section>
+
+      <table class="invoice-lines">
+        <thead>
+          <tr>
+            <th scope="col">Descripción</th>
+            <th scope="col" class="numeric">Cant.</th>
+            <th scope="col" class="numeric">P. unitario</th>
+            <th scope="col" class="numeric">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (concepto.trim()) {
+            <tr>
+              <td>{{ concepto }}</td>
+              <td class="numeric">{{ cantidad }}</td>
+              <td class="numeric">{{ formatoMoneda(precioUnitario) }}</td>
+              <td class="numeric">{{ formatoMoneda(subtotal) }}</td>
+            </tr>
+          } @else {
+            <tr>
+              <td colspan="4" class="invoice-placeholder">
+                El detalle del servicio aparecerá aquí.
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <div class="invoice-total">
+        <div>
+          <span>Subtotal</span><strong>{{ formatoMoneda(subtotal) }}</strong>
+        </div>
+        <div><span>Impuestos</span><strong>No incluidos</strong></div>
+        <div class="grand-total">
+          <span>Total</span><strong>{{ formatoMoneda(subtotal) }}</strong>
+        </div>
+      </div>
+
+      <footer class="invoice-footer">
+        <p>Gracias por su confianza.</p>
+        <p>Documento interno de Clínica Test. No es una factura autorizada por el SRI.</p>
+      </footer>
+    </article>
+  </ng-template>
+</section>

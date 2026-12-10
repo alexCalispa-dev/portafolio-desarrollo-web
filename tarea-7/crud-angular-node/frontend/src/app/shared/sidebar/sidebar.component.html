@@ -1,0 +1,31 @@
+<aside class="sidebar" aria-label="Menú principal">
+  <a class="sidebar-brand" [routerLink]="homeRoute()">Gestión de pacientes</a>
+
+  @if (auth.isAdmin()) {
+    <p class="sidebar-heading">Administración</p>
+  }
+
+  <nav class="sidebar-nav" aria-label="Secciones">
+    @for (item of navigationItems(); track item.route) {
+      <a
+        class="sidebar-link"
+        [routerLink]="item.route"
+        routerLinkActive="active"
+      >
+        {{ item.label }}
+      </a>
+    }
+  </nav>
+
+  @if (auth.user(); as user) {
+    <div class="sidebar-user">
+      <div class="user-details" aria-live="polite">
+        <span class="user-name">{{ user.nombre }}</span>
+        <span class="user-role">{{ user.rol === 'admin' ? 'Administrador' : 'Usuario' }}</span>
+      </div>
+      <button type="button" class="btn btn-outline-secondary w-100" (click)="logoutRequested.emit()">
+        Cerrar sesión
+      </button>
+    </div>
+  }
+</aside>
